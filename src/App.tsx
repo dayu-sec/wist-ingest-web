@@ -5,24 +5,23 @@ import {
   clearToken,
   describeError,
   getCerts,
-  getLinks,
+  getEndpoint,
   getStatus,
   getWhoAmI,
   loadToken,
   saveToken,
   type CertFile,
-  type LinksView,
+  type DataEndpoint,
   type Status,
   type WhoAmI,
 } from './api'
-import { AccessPage } from './components/AccessPage'
 import { ConfigPage } from './components/ConfigPage'
 import { IdentityPage } from './components/IdentityPage'
 import { OverviewPage } from './components/OverviewPage'
 import { Shell, type Tab } from './components/Shell'
 import { Block, Card, Empty, ErrorBanner, Mono, PageShell } from './components/ui'
 
-const TABS: Tab[] = ['overview', 'access', 'config', 'identity']
+const TABS: Tab[] = ['overview', 'config', 'identity']
 
 function readTab(): Tab {
   const hash = window.location.hash.replace(/^#\/?/, '')
@@ -35,8 +34,7 @@ export default function App() {
   const [status, setStatus] = useState<Status | null>(null)
   const [certs, setCerts] = useState<CertFile[]>([])
   const [me, setMe] = useState<WhoAmI | null>(null)
-  const [links, setLinks] = useState<LinksView | null>(null)
-  const [linksError, setLinksError] = useState('')
+  const [endpoint, setEndpoint] = useState<DataEndpoint | null>(null)
   const [error, setError] = useState('')
   const [invalidToken, setInvalidToken] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -67,13 +65,11 @@ export default function App() {
       setInvalidToken(false)
       setLastSyncedAt(Date.now())
 
-      // 授权台账是后加的接口：单独失败不应把整页拖垮（「网关接入」页会给出解释）。
+      // 入口是独立接口：滚动升级期间（web 先上、ctrl 未更新）单独失败不应把整页拖垮。
       try {
-        setLinks(await getLinks())
-        setLinksError('')
-      } catch (cause) {
-        setLinks(null)
-        setLinksError(describeError(cause))
+        setEndpoint(await getEndpoint())
+      } catch {
+        setEndpoint(null)
       }
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
@@ -83,7 +79,7 @@ export default function App() {
         setStatus(null)
         setCerts([])
         setMe(null)
-        setLinks(null)
+        setEndpoint(null)
       }
       setError(describeError(cause))
     } finally {
@@ -124,7 +120,7 @@ export default function App() {
     setStatus(null)
     setCerts([])
     setMe(null)
-    setLinks(null)
+    setEndpoint(null)
     setInvalidToken(false)
     setError('')
     setLastSyncedAt(null)
@@ -140,7 +136,7 @@ export default function App() {
           <Block>
             <Card title="管理面鉴权">
               <p className="muted">
-                令牌只存本会话标签页；<Mono>admin</Mono> 可下发配置 / 重启数据面 / 签发授权，
+                令牌只存本会话标签页；<Mono>admin</Mono> 可下发配置 / 重启数据面，
                 <Mono>viewer</Mono> 只读。
               </p>
               <Empty
@@ -160,35 +156,32 @@ export default function App() {
 
     if (!status) {
       return (
-        <PageShell title="正在连接 ctrl" summary="拉取状态、身份文件与授权台账…">
+        <PageShell title="正在连接 ctrl" summary="拉取状态、身份文件与数据面入口…">
           <Block>{error ? <ErrorBanner>{error}</ErrorBanner> : <p className="muted">加载中…</p>}</Block>
         </PageShell>
       )
     }
 
     switch (tab) {
-      case 'access':
-        return <AccessPage links={links} linksError={linksError} me={me} certs={certs} onRefresh={refresh} />
       case 'config':
         return <ConfigPage token={token} />
       case 'identity':
-        return <IdentityPage status={status} certs={certs} me={me} />
+        return <IdentityPage status={status} certs={certs} me={me} endpoint={endpoint} />
       default:
         return (
           <OverviewPage
             status={status}
             certs={certs}
             me={me}
-            links={links}
+            endpoint={endpoint}
             busy={busy}
             error={error}
             onApply={() => void handleApply()}
             onRefresh={() => void refresh()}
-            onTab={go}
           />
         )
     }
-  }, [token, status, tab, links, linksError, me, certs, busy, error, refresh, go])
+  }, [token, status, tab, endpoint, me, certs, busy, error, refresh])
 
   return (
     <Shell

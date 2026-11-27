@@ -1,4 +1,4 @@
-import type { CertFile, Status, WhoAmI } from '../api'
+import type { CertFile, DataEndpoint, Status, WhoAmI } from '../api'
 import { formatBytes, formatDateTime } from '../format'
 import { Badge, Block, Card, Empty, Field, Mono, PageShell } from './ui'
 
@@ -10,10 +10,12 @@ export function IdentityPage({
   status,
   certs,
   me,
+  endpoint,
 }: {
   status: Status
   certs: CertFile[]
   me: WhoAmI | null
+  endpoint: DataEndpoint | null
 }) {
   return (
     <PageShell
@@ -150,6 +152,44 @@ export function IdentityPage({
             `server_cert` / `server_key` / `client_ca` 是<strong>数据面容器内</strong>路径；ctrl 通过{' '}
             <Mono>identity_dir</Mono> 映射到宿主路径才能检查。私钥出现 `other` 可读写应视为配置错误。
           </p>
+        </Card>
+      </Block>
+
+      <Block wide>
+        <Card
+          title="数据面入口（gateway → ingest）"
+          subtitle="只告诉网关往哪连；客户端证书由 center 的 CA-G 签发，本服务不签发、也不维护台账。"
+          aside={endpoint ? <Badge tone={endpoint.wildcard ? 'amber' : 'green'}>mTLS</Badge> : null}
+        >
+          {endpoint ? (
+            <div className="kv">
+              <Field label="接入地址">
+                <Mono>
+                  {endpoint.host}:{endpoint.port}
+                </Mono>
+              </Field>
+              <Field label="帧格式">
+                <Mono>{endpoint.framing}</Mono>
+                <span className="muted"> · 与 sink 的 framing 必须一致</span>
+              </Field>
+              <Field label="来源">
+                {endpoint.configured ? (
+                  <span>
+                    来自 <Mono>[ctrl.link] advertise</Mono>
+                  </span>
+                ) : (
+                  <span className="text-warn">由 ingest.bind:port 推导（建议显式配 advertise）</span>
+                )}
+              </Field>
+              {endpoint.wildcard ? (
+                <Field label="提醒">
+                  <span className="text-warn">通配地址：网关按这个地址连不上，先配 advertise 再下发。</span>
+                </Field>
+              ) : null}
+            </div>
+          ) : (
+            <Empty title="未取到入口" hint="检查 ctrl 与 /api/v1/endpoint。" />
+          )}
         </Card>
       </Block>
 

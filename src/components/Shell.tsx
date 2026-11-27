@@ -3,11 +3,10 @@ import { formatRelativeTime } from '../format'
 import { toggleAppTheme, useAppTheme } from '../theme'
 import { TokenControl } from './TokenControl'
 
-export type Tab = 'overview' | 'access' | 'config' | 'identity'
+export type Tab = 'overview' | 'config' | 'identity'
 
 const TAB_LABELS: Record<Tab, string> = {
   overview: '总览',
-  access: '网关接入',
   config: '配置与规则',
   identity: '身份与状态',
 }
@@ -19,10 +18,7 @@ const TAB_GROUPS: { label: string; items: { tab: Tab; icon: ReactNode }[] }[] = 
   },
   {
     label: '数据面',
-    items: [
-      { tab: 'access', icon: <IconLink /> },
-      { tab: 'config', icon: <IconCode /> },
-    ],
+    items: [{ tab: 'config', icon: <IconCode /> }],
   },
   {
     label: '站点',
@@ -37,20 +33,6 @@ function IconOverview() {
       <rect x="9.2" y="1.6" width="5.2" height="5.2" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
       <rect x="1.6" y="9.2" width="5.2" height="5.2" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
       <rect x="9.2" y="9.2" width="5.2" height="5.2" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
-  )
-}
-
-function IconLink() {
-  return (
-    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-      <path
-        d="M6.6 9.4 9.4 6.6M7.4 4.4l1-1a2.6 2.6 0 0 1 3.7 3.7l-1 1M8.6 11.6l-1 1a2.6 2.6 0 0 1-3.7-3.7l1-1"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
     </svg>
   )
 }
@@ -88,11 +70,14 @@ function IconShield() {
 function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
-      {/* 三格“漏斗/汇入”几何：与 center 的蜂巢同一套观感，但方向朝下（数据汇入数据面）。 */}
+      {/* 与 favicon 同一套几何：一个喇叭口 + 多个数据点，只进不出。 */}
       <svg viewBox="0 0 20 20" width="17" height="17">
-        <g fill="none" stroke="#fff" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round">
-          <path d="M3.2 3.4h13.6L11.6 9.2v6.1L8.4 13.4V9.2Z" />
+        <g fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6.8 5.6C7.4 7.5 10 8.2 13.2 8.3H16.4V11.7H13.2C10 11.8 7.4 12.5 6.8 14.4Z" />
         </g>
+        <circle cx="3.8" cy="6.9" r="1" fill="#fff" />
+        <circle cx="3.2" cy="10" r="1" fill="#fff" />
+        <circle cx="3.8" cy="13.1" r="1" fill="#fff" />
       </svg>
     </span>
   )
@@ -150,7 +135,7 @@ export function Shell({
           <BrandMark />
           <span className="brand-copy">
             <span className="brand-text">WistIngest</span>
-            <span className="brand-sub">数据面接收侧</span>
+            <span className="brand-sub">数据接收服务</span>
           </span>
         </div>
 

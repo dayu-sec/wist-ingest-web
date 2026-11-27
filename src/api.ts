@@ -34,7 +34,6 @@ export interface Status {
   framing: string
   scope: 'viewer' | 'admin'
   tls: { cert_file: string; mtls: boolean; allow_unauthenticated: boolean } | null
-  gateways: { name: string; tenant: string | null }[]
   lint: LintFinding[]
   state: ApplyState | null
 }
@@ -78,41 +77,6 @@ export interface DataEndpoint {
   configured: boolean
   /** 推导出来是 0.0.0.0 之类的通配地址：对端连不上。 */
   wildcard: boolean
-}
-
-export type GrantState = 'none' | 'pending' | 'expired' | 'linked' | 'revoked'
-
-export interface GrantView {
-  gateway: string
-  enabled: boolean
-  tenant: string | null
-  state: GrantState
-  issued_at: string | null
-  expires_at: string | null
-  redeemed_at: string | null
-  fingerprint_sha256: string | null
-  token_pending: boolean
-  /** 已登记过客户端证书指纹（已接入）。与 token_pending 不互斥。 */
-  linked: boolean
-}
-
-export interface LinksView {
-  ttl_seconds: number
-  endpoint: DataEndpoint
-  grants: GrantView[]
-}
-
-/** 签发响应：带一次性明文券（只在内存里展示，刷新即丢）。 */
-export interface IssuedLink {
-  gateway: string
-  tenant: string | null
-  link_token: string
-  issued_at: string
-  expires_at: string
-  endpoint: DataEndpoint
-  link: string
-  trust_bundle_pem: string | null
-  trust_bundle_error: string | null
 }
 
 export interface DataPlaneEntry {
@@ -185,22 +149,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const getStatus = () => request<Status>('/api/v1/status')
 export const getCerts = () => request<CertFile[]>('/api/v1/certs')
 export const getWhoAmI = () => request<WhoAmI>('/api/v1/whoami')
-export const getLinks = () => request<LinksView>('/api/v1/links')
+/** 数据面入口：网关该连哪里（证书体系在 center / 网关侧，本服务只回答地址）。 */
+export const getEndpoint = () => request<DataEndpoint>('/api/v1/endpoint')
 
 export const applyConfig = (restart: boolean) =>
   request<ApplyState>(`/api/v1/apply?restart=${restart}`, { method: 'POST' })
-
-/** 签发/轮换一次性接入券：明文只随本次响应交付（响应头 `no-store`）。 */
-export const issueLink = (gateway: string) =>
-  request<IssuedLink>(`/api/v1/gateways/${encodeURIComponent(gateway)}/link-token`, {
-    method: 'POST',
-  })
-
-/** 撤销授权（清券 + 清指纹绑定）。 */
-export const revokeLink = (gateway: string) =>
-  request<GrantView>(`/api/v1/gateways/${encodeURIComponent(gateway)}/link`, {
-    method: 'DELETE',
-  })
 
 export const getDataPlaneTree = () => request<DataPlaneTree>('/api/v1/data-plane/tree')
 

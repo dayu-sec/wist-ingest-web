@@ -1,52 +1,40 @@
-import type { CertFile, LinksView, Status, WhoAmI } from '../api'
+import type { CertFile, DataEndpoint, Status, WhoAmI } from '../api'
 import { formatDateTime } from '../format'
 import { Badge, Block, Card, Empty, Field, InfoBanner, Mono, PageShell } from './ui'
-import type { Tab } from './Shell'
 
 function certSummary(certs: CertFile[]) {
   const present = certs.filter((cert) => cert.exists && !cert.error).length
   return { present, total: certs.length }
 }
 
-function grantSummary(links: LinksView | null) {
-  const grants = links?.grants ?? []
-  // 以 `linked` 为准：重新签发后状态是 pending（新券待消费），但这台网关仍然是已接入的。
-  const linked = grants.filter((grant) => grant.linked).length
-  const pending = grants.filter((grant) => grant.token_pending).length
-  return { linked, pending, total: grants.length }
-}
-
 export function OverviewPage({
   status,
   certs,
   me,
-  links,
+  endpoint,
   busy,
   error,
   onApply,
   onRefresh,
-  onTab,
 }: {
   status: Status
   certs: CertFile[]
   me: WhoAmI | null
-  links: LinksView | null
+  endpoint: DataEndpoint | null
   busy: boolean
   error: string
   onApply: () => void
   onRefresh: () => void
-  onTab: (tab: Tab) => void
 }) {
   const canApply = me?.can_apply === true
   const certsState = certSummary(certs)
-  const grants = grantSummary(links)
   const blockers = status.lint.filter((finding) => finding.level === 'error')
   const warns = status.lint.filter((finding) => finding.level === 'warn')
 
   return (
     <PageShell
       title="总览"
-      summary="数据面是上游 warp-parse（TCP + mTLS），控制面是本机 ctrl。这里回答三件事：数据面在不在跑、网关有没有被授权接入、配置有没有通过安全 lint。"
+      summary="WistIngest 是数据接收服务：数据面是上游 warp-parse（TCP + mTLS），控制面是本机 ctrl。这里回答三件事：数据面在不在跑、入口在哪、配置有没有通过安全 lint。"
       actions={
         <>
           <button type="button" className="button" onClick={onRefresh} disabled={busy}>
@@ -74,13 +62,16 @@ export function OverviewPage({
             </span>
           </div>
           <div className="metric">
-            <span className="metric__label">网关授权</span>
-            <span className="metric__value">
-              {grants.linked}
-              <span className="metric__unit">/ {grants.total}</span>
+            <span className="metric__label">数据面入口</span>
+            <span className={`metric__value metric__value--small${endpoint?.wildcard ? ' metric__value--warn' : ''}`}>
+              {endpoint ? `${endpoint.host}:${endpoint.port}` : '—'}
             </span>
             <span className="metric__hint">
-              {grants.pending > 0 ? `${grants.pending} 张券待消费` : '已接入数 / 台账总数'}
+              {endpoint
+                ? endpoint.wildcard
+                  ? '通配地址：对端连不上，先配 [ctrl.link] advertise'
+                  : `mTLS · ${endpoint.framing}`
+                : '未取到入口'}
             </span>
           </div>
           <div className="metric">
@@ -153,12 +144,15 @@ export function OverviewPage({
                 )}
               </Field>
               <Field label="数据面入口">
-                {links ? (
+                {endpoint ? (
                   <span>
                     <Mono>
-                      {links.endpoint.host}:{links.endpoint.port}
+                      {endpoint.host}:{endpoint.port}
                     </Mono>
-                    <span className="muted"> · mTLS · {links.endpoint.framing}</span>
+                    <span className="muted"> · mTLS · {endpoint.framing}</span>
+                    {!endpoint.configured ? (
+                      <span className="text-warn"> · 由 bind:port 推导，建议配 [ctrl.link] advertise</span>
+                    ) : null}
                   </span>
                 ) : (
                   <span className="muted">—</span>
@@ -190,7 +184,7 @@ export function OverviewPage({
             }
           >
             {status.lint.length === 0 ? (
-              <Empty title="没有发现任何问题" hint="配置通过了全部静态检查（证书映射、framing、鉴权、授权 TTL 等）。" />
+              <Empty title="没有发现任何问题" hint="配置通过了全部静态检查（证书映射、framing、鉴权等）。" />
             ) : (
               <ul className="findings">
                 {status.lint.map((finding) => (
@@ -210,76 +204,6 @@ export function OverviewPage({
           </Card>
         </div>
       </Block>
-
-      <Block wide>
-        <Card
-          title="网关台账"
-          subtitle="配置 [[gateways]] 里的网关；数据面授权按网关逐个签发，见「网关接入」。"
-          aside={
-            <button type="button" className="button button--ghost button--sm" onClick={() => onTab('access')}>
-              去签发 →
-            </button>
-          }
-        >
-          {status.gateways.length === 0 ? (
-            <Empty
-              title="台账是空的"
-              hint="先在站点配置里加 [[gateways]]（name / tenant），重启 ctrl 后再签发数据面接入券。"
-            />
-          ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>网关</th>
-                    <th>租户</th>
-                    <th>数据面授权</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {status.gateways.map((gateway) => {
-                    const grant = links?.grants.find((item) => item.gateway === gateway.name)
-                    const tone =
-                      grant?.state === 'linked'
-                        ? 'green'
-                        : grant?.state === 'pending'
-                          ? 'amber'
-                          : grant?.state === 'expired'
-                            ? 'red'
-                            : 'gray'
-                    return (
-                      <tr key={gateway.name}>
-                        <td>
-                          <Mono>{gateway.name}</Mono>
-                        </td>
-                        <td>{gateway.tenant ?? '—'}</td>
-                        <td>
-                          <Badge tone={tone}>{grantLabel(grant?.state)}</Badge>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-      </Block>
     </PageShell>
   )
-}
-
-export function grantLabel(state: string | undefined): string {
-  switch (state) {
-    case 'linked':
-      return '已接入'
-    case 'pending':
-      return '待接入'
-    case 'expired':
-      return '券已过期'
-    case 'revoked':
-      return '已撤销'
-    default:
-      return '未签发'
-  }
 }
