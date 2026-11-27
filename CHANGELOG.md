@@ -1,5 +1,33 @@
 # Changelog
 
+## [Unreleased]
+
+### 移除（网关接入页与接入券）
+
+网关客户端证书改由 `wist-center` 的 CA-G 签发，接入券不再由本服务签发，所以删除：
+
+- 「网关接入」页（`AccessPage`）与侧边栏入口：逐网关授权状态、签发/轮换/撤销、接入串与客户端 CA 下载全部移除；
+- 总览页的「网关台账」卡片与授权计数指标（改为展示**数据面入口**）；
+- `api.ts` 的 `LinksView` / `GrantView` / `IssuedLink` 与相关请求；
+- `Status.gateways` 字段（ctrl 已不再返回）。
+
+### 新增
+
+- 「身份与状态」页新增「数据面入口」卡：地址 / 帧格式 / 是否来自 `[ctrl.link] advertise`，
+  数据源 `GET /api/v1/endpoint`。
+
+## [0.2.1] - 2026-10-31
+
+### 新增（浏览器图标）
+
+- 新增 `favicon.svg`（一个喇叭口接住三个数据点——多路数据汇入同一个接收口，紫罗兰→翡翠渐变）、
+  `favicon.ico`（16/32/48 多尺寸）、`favicon-32x32.png` 与 `apple-touch-icon.png`（180，不透明底色）；
+- 与 WistCenter 的蜂巢、WarpGateway 的立方体、WistCred 的钥匙同一条家族线（20×20 圆角徽章 +
+  白色线稿，同一紫罗兰起色）；侧边栏品牌标记同步成同一几何与同一条渐变；副标题改为「数据接收服务」；
+  `index.html` 补 `icon` / `apple-touch-icon` / `theme-color`；
+- **图标缓存**：图标 URL 带 `?v=<版本>`，nginx 对入口 HTML 与图标发 `no-cache` ——
+  浏览器把 favicon 单独缓存，换图后不换 URL 会一直显示旧图标。
+
 ## [0.2.0] - 2026-10-30
 
 ### 变更（界面风格对齐 wist-center）
