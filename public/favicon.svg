@@ -1,0 +1,24 @@
+<!-- WistIngest（数据接收服务）：一个喇叭口 + 多个数据点 —— 多路数据被收进同一个接收口。
+     喇叭口朝外、管端封死：有入口、没有出口，读作“收进来”，不是往外播。
+     与 WistCenter 的三格蜂巢、WarpGateway 的单格立方体、WistCred 的钥匙同一条家族线：
+     20×20 圆角徽章 + 白色线稿，只换几何与渐变尾色。
+     配色从家族共用的紫罗兰 #8b5cf6 出发，经靛蓝 #6366f1 走到翡翠绿 #10b981：
+     中心 = 紫罗兰→紫，网关 = 紫罗兰→青，凭据 = 紫罗兰→玫红，接收 = 紫罗兰→翡翠。 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" role="img" aria-label="WistIngest">
+  <defs>
+    <linearGradient id="ingest-badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b5cf6" />
+      <stop offset="0.55" stop-color="#6366f1" />
+      <stop offset="1" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+  <rect width="20" height="20" rx="5" fill="url(#ingest-badge)" />
+  <g fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 喇叭：大口、短管、钟形外扩，管端封死 -->
+    <path d="M6.8 5.6C7.4 7.5 10 8.2 13.2 8.3H16.4V11.7H13.2C10 11.8 7.4 12.5 6.8 14.4Z" />
+  </g>
+  <!-- 多路数据 -->
+  <circle cx="3.8" cy="6.9" r="1" fill="#ffffff" />
+  <circle cx="3.2" cy="10" r="1" fill="#ffffff" />
+  <circle cx="3.8" cy="13.1" r="1" fill="#ffffff" />
+</svg>
